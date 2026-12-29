@@ -110,7 +110,7 @@ impl TwoCleanApp {
                 for entry in &mut cache {
                     if let Some(ib) = infobases.iter().find(|ib| ib.uuid == entry.uuid) {
                         entry.display_name = ib.name.clone();
-                        entry.kind = Some(ib.kind.clone());
+                        entry.kind = Some(ib.kind);
                         entry.connection = ib.connection.clone();
                         entry.selected = false;
                     } else {
