@@ -16,7 +16,7 @@ fn main() {
         return;
     };
 
-    application().with_assets(assets::Assets).run(|cx| {
+    application().with_assets(assets::AllAssets).run(|cx| {
         init(cx);
 
         let http_agent = format!("TwoClean/{}", env!("CARGO_PKG_VERSION"));

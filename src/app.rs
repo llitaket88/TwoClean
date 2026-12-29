@@ -1,8 +1,9 @@
 use crate::platform::format_size;
 use crate::{models::*, platform};
 
+use gpui_kit::assets::IconName;
 use gpui_kit::component::{
-    ActiveTheme, Disableable, Icon, IconName, Sizable, Theme, ThemeMode, TitleBar,
+    ActiveTheme, Disableable, Icon, Sizable, Theme, ThemeMode, TitleBar,
     alert::Alert,
     button::{Button, ButtonVariants},
     checkbox::Checkbox,
@@ -13,6 +14,7 @@ use gpui_kit::component::{
     separator::Separator,
     spinner::Spinner,
     status_bar::StatusBar,
+    tooltip::Tooltip,
     v_flex,
 };
 use gpui_kit::prelude::FluentBuilder as _;
@@ -405,10 +407,14 @@ impl TwoCleanApp {
                                     .border_color(cx.theme().border)
                                     .text_sm()
                                     .text_color(cx.theme().muted_foreground)
-                                    .child(div().w_7())
-                                    .child(div().w_1_2().child("Наименование информационной базы"))
-                                    .child(div().child("Тип базы"))
-                                    .child(div().w_1_2().child("Строка подключения"))
+                                    .child(div().w_8())
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w_0()
+                                            .truncate()
+                                            .child("Наименование информационной базы"),
+                                    )
                                     .child(div().w_24().pr_2().text_right().child("Размер кэша")),
                             )
                             .child(
@@ -419,8 +425,13 @@ impl TwoCleanApp {
                                     .overflow_y_scrollbar()
                                     .children(self.cache_entries.iter().enumerate().map(|(i, e)| {
                                         let display_name = e.display_name.clone();
-                                        let kind = e.kind.map_or("Неизвестно", |k| k.label());
-                                        let connection = e.connection.clone();
+                                        let kind_icon = match e.kind {
+                                            Some(InfoBaseKind::File) => IconName::HardDrive,
+                                            Some(InfoBaseKind::Srvr) => IconName::Server,
+                                            Some(InfoBaseKind::Ws) => IconName::Globe,
+                                            None => IconName::Database,
+                                        };
+                                        let kind_label = e.kind.map_or("База не найдена", |k| k.label());
                                         let size_str = format_size(e.size);
                                         h_flex()
                                             .px_3()
@@ -430,21 +441,53 @@ impl TwoCleanApp {
                                             .border_color(cx.theme().border)
                                             .items_center()
                                             .child(
-                                                Checkbox::new(format!("cache-cb-{}", i))
-                                                    .pl_2()
-                                                    .checked(e.selected)
-                                                    .on_click(cx.listener(
-                                                        move |this, checked: &bool, _, cx| {
-                                                            if i < this.cache_entries.len() {
-                                                                this.cache_entries[i].selected = *checked;
-                                                                cx.notify();
-                                                            }
-                                                        },
-                                                    )),
+                                                div()
+                                                    .w_8()
+                                                    .flex()
+                                                    .items_center()
+                                                    .justify_center()
+                                                    .child(
+                                                        Checkbox::new(format!("cache-cb-{}", i))
+                                                            .checked(e.selected)
+                                                            .on_click(cx.listener(
+                                                                move |this, checked: &bool, _, cx| {
+                                                                    if i < this.cache_entries.len() {
+                                                                        this.cache_entries[i]
+                                                                            .selected = *checked;
+                                                                        cx.notify();
+                                                                    }
+                                                                },
+                                                            )),
+                                                    ),
                                             )
-                                            .child(div().w_1_2().child(display_name))
-                                            .child(div().child(kind))
-                                            .child(div().w_1_2().child(connection))
+                                            .child(
+                                                h_flex()
+                                                    .flex_1()
+                                                    .min_w_0()
+                                                    .items_center()
+                                                    .gap_2()
+                                                    .child(
+                                                        div()
+                                                            .id(format!("kind-icon-{}", i))
+                                                            .child(
+                                                                Icon::new(kind_icon)
+                                                                    .small()
+                                                                    .text_color(
+                                                                        cx.theme().muted_foreground,
+                                                                    ),
+                                                            )
+                                                            .tooltip(move |window, cx| {
+                                                                Tooltip::new(kind_label.to_string())
+                                                                    .build(window, cx)
+                                                            }),
+                                                    )
+                                                    .child(
+                                                        div()
+                                                            .min_w_0()
+                                                            .truncate()
+                                                            .child(display_name),
+                                                    ),
+                                            )
                                             .child(div().w_24().pr_2().text_right().child(size_str))
                                     }))
                             ),
