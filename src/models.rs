@@ -1,4 +1,5 @@
 // Модели данных
+use gpui_kit::assets::IconName;
 use uuid::Uuid;
 
 #[derive(Debug, Copy, Clone)]
@@ -14,6 +15,13 @@ impl InfoBaseKind {
             Self::File => "Файловая",
             Self::Srvr => "Клиент-серверная",
             Self::Ws => "Веб-сервер",
+        }
+    }
+    pub fn icon(&self) -> IconName {
+        match self {
+            Self::File => IconName::HardDrive,
+            Self::Srvr => IconName::Server,
+            Self::Ws => IconName::Globe,
         }
     }
 }

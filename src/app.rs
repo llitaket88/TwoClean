@@ -425,12 +425,7 @@ impl TwoCleanApp {
                                     .overflow_y_scrollbar()
                                     .children(self.cache_entries.iter().enumerate().map(|(i, e)| {
                                         let display_name = e.display_name.clone();
-                                        let kind_icon = match e.kind {
-                                            Some(InfoBaseKind::File) => IconName::HardDrive,
-                                            Some(InfoBaseKind::Srvr) => IconName::Server,
-                                            Some(InfoBaseKind::Ws) => IconName::Globe,
-                                            None => IconName::Database,
-                                        };
+                                        let kind_icon = e.kind.map_or(IconName::Database, |k| k.icon());
                                         let kind_label = e.kind.map_or("База не найдена", |k| k.label());
                                         let size_str = format_size(e.size);
                                         h_flex()
