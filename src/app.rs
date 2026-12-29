@@ -1,16 +1,20 @@
 use crate::platform::format_size;
 use crate::{models::*, platform};
-use gpui_kit::component::alert::Alert;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::empty::{Empty, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle};
-use gpui_kit::component::popover::Popover;
-use gpui_kit::component::scroll::ScrollableElement;
-use gpui_kit::component::separator::Separator;
-use gpui_kit::component::spinner::Spinner;
-use gpui_kit::component::status_bar::StatusBar;
-use gpui_kit::component::{ActiveTheme, Icon, Sizable, Theme, ThemeMode, TitleBar, h_flex, v_flex};
-use gpui_kit::component::{Disableable, IconName};
+
+use gpui_kit::component::{
+    ActiveTheme, Disableable, Icon, IconName, Sizable, Theme, ThemeMode, TitleBar,
+    alert::Alert,
+    button::{Button, ButtonVariants},
+    checkbox::Checkbox,
+    empty::{Empty, EmptyHeader, EmptyMedia, EmptyMediaVariant, EmptyTitle},
+    h_flex,
+    popover::Popover,
+    scroll::ScrollableElement,
+    separator::Separator,
+    spinner::Spinner,
+    status_bar::StatusBar,
+    v_flex,
+};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -102,11 +106,9 @@ impl TwoCleanApp {
                 };
 
                 for entry in &mut cache {
-                    if let Some(ib) = infobases
-                        .iter()
-                        .find(|ib| ib.uuid.to_lowercase() == entry.uuid.to_lowercase())
-                    {
+                    if let Some(ib) = infobases.iter().find(|ib| ib.uuid == entry.uuid) {
                         entry.display_name = ib.name.clone();
+                        entry.kind = Some(ib.kind.clone());
                         entry.connection = ib.connection.clone();
                         entry.selected = false;
                     } else {
@@ -405,6 +407,7 @@ impl TwoCleanApp {
                                     .text_color(cx.theme().muted_foreground)
                                     .child(div().w_7())
                                     .child(div().w_1_2().child("Наименование информационной базы"))
+                                    .child(div().child("Тип базы"))
                                     .child(div().w_1_2().child("Строка подключения"))
                                     .child(div().w_24().pr_2().text_right().child("Размер кэша")),
                             )
@@ -416,6 +419,7 @@ impl TwoCleanApp {
                                     .overflow_y_scrollbar()
                                     .children(self.cache_entries.iter().enumerate().map(|(i, e)| {
                                         let display_name = e.display_name.clone();
+                                        let kind = e.kind.map_or("Неизвестно", |k| k.label());
                                         let connection = e.connection.clone();
                                         let size_str = format_size(e.size);
                                         h_flex()
@@ -439,6 +443,7 @@ impl TwoCleanApp {
                                                     )),
                                             )
                                             .child(div().w_1_2().child(display_name))
+                                            .child(div().child(kind))
                                             .child(div().w_1_2().child(connection))
                                             .child(div().w_24().pr_2().text_right().child(size_str))
                                     }))

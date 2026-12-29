@@ -1,13 +1,7 @@
 // src/platform/cache.rs — чтение и удаление кэша метаданных 1C
+use crate::{models::CacheEntry, platform::utils::get_dir_size};
 use std::path::Path;
 use uuid::Uuid;
-
-use crate::{models::CacheEntry, platform::utils::get_dir_size};
-
-/// Проверяет, является ли имя директории UUID
-fn is_uuid_dir(name: &str) -> bool {
-    Uuid::try_parse(name).is_ok()
-}
 
 /// Возвращает список записей кэша метаданных 1C из %LOCALAPPDATA%\1C\1cv8*\{UUID}
 pub fn get_cache_entries() -> anyhow::Result<Vec<CacheEntry>> {
@@ -58,18 +52,19 @@ pub fn get_cache_entries() -> anyhow::Result<Vec<CacheEntry>> {
                 None => continue,
             };
 
-            if !is_uuid_dir(&sub_name) {
+            let Ok(uuid) = Uuid::try_parse(&sub_name) else {
                 continue;
-            }
+            };
 
             let size = get_dir_size(&sub_path);
             let path_str = sub_path.to_string_lossy().to_string();
 
             entries.push(CacheEntry {
                 path: path_str,
-                uuid: sub_name,
+                uuid,
                 display_name: "<База не найдена>".to_string(),
                 connection: "<Не подключено>".to_string(),
+                kind: None,
                 size,
                 selected: false, // будет скорректировано в app.rs
             });

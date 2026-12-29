@@ -1,6 +1,8 @@
 // src/platform/infobases.rs
 
-use crate::models::InfoBase;
+use uuid::Uuid;
+
+use crate::models::{InfoBase, InfoBaseKind};
 use std::path::PathBuf;
 
 pub fn get_infobases_path() -> anyhow::Result<PathBuf> {
@@ -29,6 +31,22 @@ pub fn get_info_bases() -> anyhow::Result<Vec<InfoBase>> {
     Ok(bases)
 }
 
+impl InfoBaseKind {
+    /// Определяет тип базы по значению параметра Connect=...
+    pub fn from_connect(connect: &str) -> Option<Self> {
+        let lower = connect.trim().to_ascii_lowercase();
+        if lower.starts_with("file=") {
+            Some(Self::File)
+        } else if lower.starts_with("srvr=") {
+            Some(Self::Srvr)
+        } else if lower.starts_with("ws=") {
+            Some(Self::Ws)
+        } else {
+            None
+        }
+    }
+}
+
 fn parse_ibases_v8i(content: &str) -> Vec<InfoBase> {
     let mut bases = Vec::new();
     let mut current_name: Option<String> = None;
@@ -40,12 +58,20 @@ fn parse_ibases_v8i(content: &str) -> Vec<InfoBase> {
             if name.is_empty() || id.is_empty() {
                 return;
             }
-            let uuid = id.trim_matches(|c| c == '{' || c == '}').to_string();
+
+            let Some(kind) = InfoBaseKind::from_connect(connect) else {
+                return;
+            };
+
+            let Ok(uuid) = Uuid::try_parse(id.trim()) else {
+                return;
+            };
 
             bases.push(InfoBase {
                 name,
                 uuid,
                 connection: connect.to_string(),
+                kind,
             });
         }
     };
