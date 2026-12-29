@@ -1,5 +1,7 @@
-use gpui_http_client::{HttpClient, github::latest_github_release};
+use futures::AsyncReadExt;
+use gpui_kit::http_client::{AsyncBody, HttpClient, HttpRequestExt, RedirectPolicy, Request};
 use std::sync::Arc;
+use std::time::Duration;
 
 use sysinfo::{Pid, ProcessesToUpdate, System};
 use walkdir::WalkDir;
@@ -105,10 +107,44 @@ pub fn has_running_1c_processes() -> bool {
     })
 }
 
+const GITHUB_API_URL: &str = "https://api.github.com";
+const GITHUB_RELEASE_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// Получает данные о новой версии программы с GitHub
 pub async fn get_data_from_github(http_client: Arc<dyn HttpClient>) -> Option<String> {
-    match latest_github_release("llitaket88/TwoClean", false, false, http_client).await {
-        Ok(release) => Some(release.tag_name.trim_start_matches("v").to_string()),
+    match latest_github_release("llitaket88/TwoClean", false, http_client).await {
+        Ok(tag_name) => Some(tag_name.trim_start_matches('v').to_string()),
         Err(_e) => None,
     }
+}
+
+async fn latest_github_release(
+    repo_name_with_owner: &str,
+    pre_release: bool,
+    http_client: Arc<dyn HttpClient>,
+) -> anyhow::Result<String> {
+    let url = format!("{GITHUB_API_URL}/repos/{repo_name_with_owner}/releases");
+    let request = Request::get(url)
+        .follow_redirects(RedirectPolicy::FollowAll)
+        .timeout(GITHUB_RELEASE_REQUEST_TIMEOUT)
+        .body(AsyncBody::default())?;
+
+    let mut response = http_client.send(request).await?;
+    let mut body = Vec::new();
+    response.body_mut().read_to_end(&mut body).await?;
+
+    if response.status().is_client_error() {
+        let text = String::from_utf8_lossy(&body);
+        anyhow::bail!(
+            "status error {}, response: {text:?}",
+            response.status().as_u16()
+        );
+    }
+
+    let releases: Vec<serde_json::Value> = serde_json::from_slice(&body)?;
+    releases
+        .into_iter()
+        .find(|release| release["prerelease"].as_bool().unwrap_or(false) == pre_release)
+        .and_then(|release| release["tag_name"].as_str().map(str::to_owned))
+        .ok_or_else(|| anyhow::anyhow!("no matching release found"))
 }
